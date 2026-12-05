@@ -1,6 +1,6 @@
 # Chrome Web Store submission
 
-Listing copy, Privacy practices answers, notes for the reviewer and the packaging steps for the `opencred` browser extension, version 0.1.0.
+Listing copy, Privacy practices answers, notes for the reviewer and the packaging steps for the `opencred` browser extension, version 0.1.1.
 
 Every statement here describes what the code does as of 4 December 2026. `extension/tests/disclosure.test.ts` fails if the code starts making a request, asking for a permission or writing a storage key that this file and the privacy policy (`web/src/app/privacy/page.tsx`) do not list. If the code changes, change this file with it.
 
@@ -161,7 +161,7 @@ bun --cwd extension test
 bun run --cwd extension zip
 ```
 
-The archive to upload is `extension/.output/opencredextension-0.1.0-chrome.zip` (11 files: `manifest.json`, `background.js`, `content-scripts/content.js`, `popup.html`, its script and stylesheet, and five icons). The same archive is built without a checkout by the "Release extension" workflow (`.github/workflows/release-extension.yml`): run it from the Actions tab and download the `opencred-extension-chrome` artifact, or push the tag `extension-v0.1.0` to have it attached to a GitHub release. Tests, fixtures, `scripts/` and `store-assets/` are not in it. The unpacked build for `chrome://extensions` → Load unpacked is `extension/.output/chrome-mv3/`.
+The archive to upload is `extension/.output/opencredextension-0.1.1-chrome.zip` (11 files: `manifest.json`, `background.js`, `content-scripts/content.js`, `popup.html`, its script and stylesheet, and five icons). The same archive is built without a checkout by the "Release extension" workflow (`.github/workflows/release-extension.yml`): run it from the Actions tab and download the `opencred-extension-chrome` artifact, or push the tag `extension-v0.1.1` to have it attached to a GitHub release. Tests, fixtures, `scripts/` and `store-assets/` are not in it. The unpacked build for `chrome://extensions` → Load unpacked is `extension/.output/chrome-mv3/`.
 
 To run the built extension in a real browser against the fixture pages (needs Playwright installed somewhere; it is not a dependency of this repository):
 
