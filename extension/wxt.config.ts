@@ -5,7 +5,7 @@ export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   manifest: {
     name: 'opencred',
-    version: '0.1.0',
+    version: '0.1.1',
     description:
       "Shows a person's opencred public track record beside their name on X, Bluesky and LinkedIn.",
     // No host permissions: the content script runs only on the four sites listed in
