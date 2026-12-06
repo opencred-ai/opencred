@@ -1,6 +1,19 @@
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { getInitials, type ClaimOutcome, type ConfidenceLevel } from "@/lib/subjects";
+
+function resolveWebRoot(): string {
+  const cwd = process.cwd();
+  if (existsSync(path.join(cwd, "src", "app", "api", "og", "fonts"))) {
+    return cwd;
+  }
+  const nested = path.join(cwd, "web");
+  if (existsSync(path.join(nested, "src", "app", "api", "og", "fonts"))) {
+    return nested;
+  }
+  return cwd;
+}
 
 export const OG_SIZE = {
   width: 1200,
@@ -46,7 +59,7 @@ function toArrayBuffer(buf: Buffer): ArrayBuffer {
 
 export function loadInterFonts(): Promise<LoadedInterFonts> {
   if (!fontCache) {
-    const fontsDir = path.join(process.cwd(), "src", "app", "api", "og", "fonts");
+    const fontsDir = path.join(resolveWebRoot(), "src", "app", "api", "og", "fonts");
     fontCache = Promise.all([
       readFile(path.join(fontsDir, "Inter-Regular.ttf")),
       readFile(path.join(fontsDir, "Inter-Medium.ttf")),
@@ -103,7 +116,7 @@ export async function loadAvatarDataUri(avatarPath: string | null): Promise<stri
   if (!avatarPath) return null;
   try {
     const cleanRel = avatarPath.replace(/^\/+/, "");
-    const absPath = path.join(process.cwd(), "public", cleanRel);
+    const absPath = path.join(resolveWebRoot(), "public", cleanRel);
     const bytes = await readFile(absPath);
     const mime = detectImageMime(bytes, path.extname(absPath).toLowerCase());
     return `data:${mime};base64,${bytes.toString("base64")}`;
