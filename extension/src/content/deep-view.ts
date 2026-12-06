@@ -1,3 +1,4 @@
+import { copyClaimCard } from '../lib/clipboard';
 import {
   claimSidebarLabel,
   detectSourceKind,
@@ -96,6 +97,45 @@ function createCloseSvg(size = 14): SVGSVGElement {
         stroke: 'currentColor',
         'stroke-width': '1.5',
         'stroke-linecap': 'round',
+      },
+    },
+  ]);
+}
+
+function createCopySvg(size = 13): SVGSVGElement {
+  return createSvgElement('0 0 16 16', size, size, [
+    {
+      tag: 'rect',
+      attrs: {
+        x: '2.5',
+        y: '4.5',
+        width: '8.5',
+        height: '9',
+        rx: '1.75',
+        stroke: 'currentColor',
+        'stroke-width': '1.4',
+      },
+    },
+    {
+      attrs: {
+        d: 'M5.5 4.5V3.75A1.25 1.25 0 0 1 6.75 2.5h5.5a1.25 1.25 0 0 1 1.25 1.25v6.5a1.25 1.25 0 0 1-1.25 1.25H11',
+        stroke: 'currentColor',
+        'stroke-width': '1.4',
+        'stroke-linecap': 'round',
+      },
+    },
+  ]);
+}
+
+function createCheckSvg(size = 13): SVGSVGElement {
+  return createSvgElement('0 0 16 16', size, size, [
+    {
+      attrs: {
+        d: 'M3.25 8.5L6.5 11.75L12.75 4.75',
+        stroke: 'currentColor',
+        'stroke-width': '1.6',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
       },
     },
   ]);
@@ -298,6 +338,7 @@ const DEEP_VIEW_STYLES = `
   --oc-dot-claude: #FBF3EE;
   --oc-dot-openai: #F3F3F3;
   --oc-dot-gemini: #EEF3FE;
+  --oc-copy-ok: #15803D;
 }
 
 .oc-backdrop[data-theme="dark"] {
@@ -337,6 +378,7 @@ const DEEP_VIEW_STYLES = `
   --oc-dot-claude: #2E221D;
   --oc-dot-openai: #262626;
   --oc-dot-gemini: #1E2433;
+  --oc-copy-ok: #34D399;
 }
 
 .oc-window {
@@ -513,6 +555,40 @@ const DEEP_VIEW_STYLES = `
 .oc-icon-btn[aria-pressed="true"] {
   background: var(--oc-hover-bg);
   color: var(--oc-ink-1);
+}
+
+.oc-copy-btn {
+  all: unset;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--oc-btn-border);
+  background: var(--oc-card-bg);
+  box-shadow: var(--oc-btn-shadow);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--oc-ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 110ms ease, color 110ms ease, border-color 110ms ease;
+}
+
+.oc-copy-btn:hover {
+  background: var(--oc-hover-bg);
+  color: var(--oc-ink-1);
+}
+
+.oc-copy-btn:focus-visible {
+  box-shadow: 0 0 0 2px var(--oc-focus);
+}
+
+.oc-copy-btn[data-state="copied"] {
+  color: var(--oc-copy-ok);
 }
 
 .oc-sb-search-wrap {
@@ -1576,6 +1652,7 @@ export class DeepViewController {
   private renderedClaimId: string | null = null;
   private renderedFilterKey = '';
   private closeTimer: number | null = null;
+  private copyResetTimer: number | null = null;
   private openRequestSeq = 0;
   private focusPulls: number[] = [];
 
@@ -1992,10 +2069,38 @@ export class DeepViewController {
     this.render();
   }
 
+  private clearCopyResetTimer(): void {
+    if (this.copyResetTimer !== null) {
+      window.clearTimeout(this.copyResetTimer);
+      this.copyResetTimer = null;
+    }
+  }
+
+  private renderCopyClaimButtonState(
+    btn: HTMLButtonElement,
+    state: 'idle' | 'copying' | 'copied' | 'failed',
+  ): void {
+    btn.setAttribute('data-state', state);
+    btn.disabled = state === 'copying';
+    btn.replaceChildren();
+    btn.appendChild(state === 'copied' ? createCheckSvg(13) : createCopySvg(13));
+    const label = document.createElement('span');
+    label.textContent =
+      state === 'copied'
+        ? 'Copied'
+        : state === 'copying'
+          ? 'Copying...'
+          : state === 'failed'
+            ? 'Copy failed'
+            : 'Copy claim';
+    btn.appendChild(label);
+  }
+
   public close(): void {
     if (!this.isOpen) return;
     this.isOpen = false;
     this.openRequestSeq += 1;
+    this.clearCopyResetTimer();
     this.clearCloseTimer();
     document.removeEventListener('keydown', this.handleGlobalKeyDown, true);
     document.removeEventListener('keyup', this.handleGlobalKeyDown, true);
@@ -2499,6 +2604,35 @@ export class DeepViewController {
 
     const controls = document.createElement('div');
     controls.className = 'oc-canvas-controls';
+
+    if (claim) {
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'oc-copy-btn';
+      copyBtn.setAttribute('data-oc-copy-claim', '1');
+      copyBtn.setAttribute('data-oc-focus', 'copy-claim');
+      copyBtn.setAttribute('aria-label', 'Copy claim card image');
+      copyBtn.title = 'Copy claim card as PNG';
+      this.renderCopyClaimButtonState(copyBtn, 'idle');
+
+      copyBtn.addEventListener('click', () => {
+        if (copyBtn.getAttribute('data-state') === 'copying') return;
+        this.clearCopyResetTimer();
+        this.renderCopyClaimButtonState(copyBtn, 'copying');
+        void copyClaimCard(claim.id).then((result) => {
+          if (!copyBtn.isConnected) return;
+          this.renderCopyClaimButtonState(copyBtn, result === 'copied' ? 'copied' : 'failed');
+          this.copyResetTimer = window.setTimeout(() => {
+            this.copyResetTimer = null;
+            if (copyBtn.isConnected) {
+              this.renderCopyClaimButtonState(copyBtn, 'idle');
+            }
+          }, 1600);
+        });
+      });
+
+      controls.appendChild(copyBtn);
+    }
 
     const openFullLink = document.createElement('a');
     openFullLink.className = 'oc-icon-btn';

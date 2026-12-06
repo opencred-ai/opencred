@@ -98,6 +98,21 @@ const EXTENSION_REQUESTS = [
     ),
   },
   {
+    title: "Shareable card images",
+    tag: "Click-only",
+    tone: "click",
+    body: (
+      <>
+        Only when you click Copy card in the hover panel or Copy claim in Deep
+        View, the service worker requests a PNG image from{" "}
+        <Mono>https://opencred.ai/api/card/&lt;slug&gt;</Mono> or{" "}
+        <Mono>https://opencred.ai/api/card/claim/&lt;id&gt;</Mono> and writes
+        it to your clipboard. The request carries no cookies, no referrer and
+        no page address, and the image is held in memory for 5 minutes.
+      </>
+    ),
+  },
+  {
     title: "Links you click",
     tag: "Click-only",
     tone: "click",

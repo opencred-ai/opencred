@@ -38,17 +38,21 @@ describe('network requests', () => {
     expect(callers).toEqual(['entrypoints/background.ts']);
   });
 
-  it('go only to the two opencred.ai API addresses, without cookies or a referrer', () => {
+  it('go only to the four opencred.ai API addresses, without cookies or a referrer', () => {
     const background = SOURCES.find((file) => file.name === 'entrypoints/background.ts')!.text;
     const calls = background.match(/\bfetch\s*\(([^,]+),/g) ?? [];
     expect(calls.map((call) => call.replace(/\s+/g, ' '))).toEqual([
       'fetch(REMOTE_SUBJECTS_URL,',
       'fetch(`${REMOTE_SUBJECTS_URL}/${encodeURIComponent(slug)}`,',
+      'fetch(`${REMOTE_CARD_URL}/${encodeURIComponent(slug)}`,',
+      'fetch(`${REMOTE_CARD_URL}/claim/${encodeURIComponent(claimId)}`,',
     ]);
     expect(background).toContain("const REMOTE_SUBJECTS_URL = 'https://opencred.ai/api/subjects';");
-    expect(background).toContain("credentials: 'omit'");
-    expect(background).toContain("referrerPolicy: 'no-referrer'");
+    expect(background).toContain("const REMOTE_CARD_URL = 'https://opencred.ai/api/card';");
+    expect((background.match(/credentials:\s*'omit'/g) ?? []).length).toBe(2);
+    expect((background.match(/referrerPolicy:\s*'no-referrer'/g) ?? []).length).toBe(2);
     expect((background.match(/\.\.\.REQUEST_OPTIONS/g) ?? []).length).toBe(2);
+    expect((background.match(/\.\.\.CARD_REQUEST_OPTIONS/g) ?? []).length).toBe(2);
   });
 
   it('use no other way of reaching a server', () => {
