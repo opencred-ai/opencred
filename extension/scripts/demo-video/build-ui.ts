@@ -20,7 +20,7 @@ const result = await Bun.build({
     },
   ],
 });
-if (!result.success) {
+if (!result.success || !result.outputs[0]) {
   for (const log of result.logs) console.error(log);
   process.exit(1);
 }
