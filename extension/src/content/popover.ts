@@ -1,3 +1,4 @@
+import { copyPersonCard } from '../lib/clipboard';
 import { formatIntegerScore } from '../lib/format';
 import {
   createStageMarkSvg,
@@ -32,6 +33,55 @@ function createChevronSvg(): SVGSVGElement {
   path.setAttribute('d', 'M4.5 2.5L8 6L4.5 9.5');
   path.setAttribute('stroke', 'currentColor');
   path.setAttribute('stroke-width', '1.45');
+  path.setAttribute('stroke-linecap', 'round');
+  path.setAttribute('stroke-linejoin', 'round');
+  svg.appendChild(path);
+  return svg;
+}
+
+function createCopySvg(): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', '13');
+  svg.setAttribute('height', '13');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.style.display = 'block';
+  svg.style.flexShrink = '0';
+
+  const rect = document.createElementNS(SVG_NS, 'rect');
+  rect.setAttribute('x', '2.5');
+  rect.setAttribute('y', '4.5');
+  rect.setAttribute('width', '8.5');
+  rect.setAttribute('height', '9');
+  rect.setAttribute('rx', '1.75');
+  rect.setAttribute('stroke', 'currentColor');
+  rect.setAttribute('stroke-width', '1.4');
+  svg.appendChild(rect);
+
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', 'M5.5 4.5V3.75A1.25 1.25 0 0 1 6.75 2.5h5.5a1.25 1.25 0 0 1 1.25 1.25v6.5a1.25 1.25 0 0 1-1.25 1.25H11');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', '1.4');
+  path.setAttribute('stroke-linecap', 'round');
+  svg.appendChild(path);
+  return svg;
+}
+
+function createCheckSvg(): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', '13');
+  svg.setAttribute('height', '13');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.style.display = 'block';
+  svg.style.flexShrink = '0';
+
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', 'M3.25 8.5L6.5 11.75L12.75 4.75');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', '1.6');
   path.setAttribute('stroke-linecap', 'round');
   path.setAttribute('stroke-linejoin', 'round');
   svg.appendChild(path);
@@ -131,6 +181,7 @@ const POPOVER_STYLES = `
   --oc-track: #EAEAEA;
   --oc-span: #B8B8BE;
   --oc-focus: rgba(28, 28, 28, 0.28);
+  --oc-copy-ok: #15803D;
 }
 
 .oc-inspector[data-theme="dark"] {
@@ -146,6 +197,7 @@ const POPOVER_STYLES = `
   --oc-track: rgba(255, 255, 255, 0.12);
   --oc-span: rgba(255, 255, 255, 0.34);
   --oc-focus: rgba(255, 255, 255, 0.32);
+  --oc-copy-ok: #34D399;
 }
 
 .oc-insp-head {
@@ -334,6 +386,56 @@ const POPOVER_STYLES = `
   background: var(--oc-ink-1);
 }
 
+.oc-insp-foot {
+  border-top: 1px solid var(--oc-hairline);
+  padding: 5px;
+}
+
+.oc-insp-copy {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 5.5px 7px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--oc-ink-2);
+  transition: background-color 100ms ease, color 100ms ease;
+}
+
+.oc-insp-copy:hover,
+.oc-insp-copy:focus-visible {
+  background: var(--oc-hover);
+  color: var(--oc-ink-1);
+  outline: none;
+}
+
+.oc-insp-copy:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--oc-focus);
+}
+
+.oc-insp-copy[data-state="copied"] {
+  color: var(--oc-copy-ok);
+}
+
+.oc-insp-copy-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.oc-insp-copy-hint {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--oc-ink-4);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .oc-inspector-wrap,
   .oc-inspector-wrap[data-open="true"] {
@@ -363,6 +465,7 @@ export class PopoverController {
   private enterTimer: number | null = null;
   private leaveTimer: number | null = null;
   private hideTimer: number | null = null;
+  private copyResetTimer: number | null = null;
   private listenersBound = false;
   private deepView: DeepViewController | null = null;
 
@@ -611,6 +714,45 @@ export class PopoverController {
     }
   }
 
+  private clearCopyResetTimer(): void {
+    if (this.copyResetTimer !== null) {
+      window.clearTimeout(this.copyResetTimer);
+      this.copyResetTimer = null;
+    }
+  }
+
+  private renderCopyCardButtonState(
+    btn: HTMLButtonElement,
+    state: 'idle' | 'copying' | 'copied' | 'failed',
+  ): void {
+    btn.setAttribute('data-state', state);
+    btn.disabled = state === 'copying';
+    btn.replaceChildren();
+
+    const left = document.createElement('span');
+    left.className = 'oc-insp-copy-left';
+    left.appendChild(state === 'copied' ? createCheckSvg() : createCopySvg());
+
+    const label = document.createElement('span');
+    label.textContent =
+      state === 'copied'
+        ? 'Copied card'
+        : state === 'copying'
+          ? 'Copying...'
+          : state === 'failed'
+            ? 'Copy failed'
+            : 'Copy card';
+    left.appendChild(label);
+    btn.appendChild(left);
+
+    if (state === 'idle') {
+      const hint = document.createElement('span');
+      hint.className = 'oc-insp-copy-hint';
+      hint.textContent = 'PNG';
+      btn.appendChild(hint);
+    }
+  }
+
   private openDeepViewFor(
     trigger: HTMLElement | null,
     subject: Subject,
@@ -788,6 +930,39 @@ export class PopoverController {
       this.inspector.appendChild(body);
     }
 
+    if (display.kind === 'score') {
+      const foot = document.createElement('div');
+      foot.className = 'oc-insp-foot';
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'oc-insp-copy';
+      copyBtn.setAttribute('data-oc-copy-card', '1');
+      copyBtn.setAttribute('aria-label', `Copy ${subject.name} credibility card image`);
+      this.renderCopyCardButtonState(copyBtn, 'idle');
+
+      copyBtn.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (copyBtn.getAttribute('data-state') === 'copying') return;
+        this.clearCopyResetTimer();
+        this.renderCopyCardButtonState(copyBtn, 'copying');
+        void copyPersonCard(subject.slug).then((result) => {
+          if (!copyBtn.isConnected) return;
+          this.renderCopyCardButtonState(copyBtn, result === 'copied' ? 'copied' : 'failed');
+          this.copyResetTimer = window.setTimeout(() => {
+            this.copyResetTimer = null;
+            if (copyBtn.isConnected) {
+              this.renderCopyCardButtonState(copyBtn, 'idle');
+            }
+          }, 1600);
+        });
+      });
+
+      foot.appendChild(copyBtn);
+      this.inspector.appendChild(foot);
+    }
+
     if (focusedIndex !== -1) {
       const controls = this.inspectorControls();
       (controls[focusedIndex] ?? controls[0])?.focus({ preventScroll: true });
@@ -865,6 +1040,7 @@ export class PopoverController {
     this.clearEnterTimer();
     this.clearLeaveTimer();
     this.clearHideTimer();
+    this.clearCopyResetTimer();
     this.visible = false;
     this.hoveringTrigger = false;
     this.hoveringInspector = false;
