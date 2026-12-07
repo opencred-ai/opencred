@@ -9,6 +9,9 @@ import { useWebSession } from "@/components/use-web-session";
 
 export { handleInitials } from "@/components/contributors/contributor-avatar";
 
+export const HEADER_PILL_CLASS =
+  "inline-flex h-[32px] shrink-0 cursor-pointer items-center rounded-full border border-[#E8E8E8] bg-white text-[13px] leading-[18px] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:border-[#D4D4D4] hover:bg-[#FAFAFA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1C1C]";
+
 export function HeaderAccountControl() {
   const { signedIn, session, logout } = useWebSession();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -39,8 +42,7 @@ export function HeaderAccountControl() {
       // eslint-disable-next-line @next/next/no-html-link-for-pages
       <a
         href="/api/auth/github?mode=web"
-        className="inline-flex h-[30px] shrink-0 items-center gap-[6px] rounded-full border border-[#E5E5E5] bg-white px-[11px] text-[13px] font-medium leading-[18px] text-[#1C1C1C] transition-colors hover:border-[#D4D4D4] hover:bg-[#FAFAFA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1C1C]"
-        style={{ boxShadow: "0 1px 2px rgba(0, 0, 0, 0.04)" }}
+        className={`${HEADER_PILL_CLASS} gap-[7px] pl-[10px] pr-[12px] font-medium text-[#1C1C1C]`}
       >
         <GitHubIcon size={14} />
         <span className="whitespace-nowrap">Sign in</span>
@@ -51,28 +53,32 @@ export function HeaderAccountControl() {
   const profileHref = `/u/${encodeURIComponent(session.login)}`;
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative flex items-center">
       <button
         type="button"
         onClick={() => setMenuOpen((prev) => !prev)}
         aria-expanded={menuOpen}
         aria-haspopup="menu"
-        className="inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-[7px] rounded-full border border-[#EDEDED] bg-white pl-[4px] pr-[9px] text-[12.5px] font-medium leading-[16px] text-[#1C1C1C] transition-colors hover:border-[#D6D6D6] hover:bg-[#FAFAFA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1C1C]"
+        className={`${HEADER_PILL_CLASS} gap-[7px] pl-[4px] pr-[10px] font-medium text-[#1C1C1C] ${
+          menuOpen ? "border-[#D4D4D4] bg-[#FAFAFA]" : ""
+        }`}
       >
         <ContributorAvatar handle={session.login} size={22} tone="dark" />
-        <span className="max-w-[120px] truncate">@{session.login}</span>
+        <span className="max-w-[108px] truncate lg:max-w-[124px]">
+          @{session.login}
+        </span>
         <svg
           width="11"
           height="11"
           viewBox="0 0 12 12"
           fill="none"
           aria-hidden="true"
-          className={`shrink-0 text-[#8A8A8A] transition-transform duration-150 ${menuOpen ? "rotate-180" : ""}`}
+          className={`-ml-[2px] shrink-0 text-[#8A8A8A] transition-transform duration-150 ${menuOpen ? "rotate-180" : ""}`}
         >
           <path
             d="M3 4.5L6 7.5L9 4.5"
             stroke="currentColor"
-            strokeWidth="1.4"
+            strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -82,7 +88,7 @@ export function HeaderAccountControl() {
       {menuOpen && (
         <div
           role="menu"
-          className="absolute right-0 mt-[6px] w-[184px] overflow-hidden rounded-[12px] border border-[#EAEAEA] bg-white py-[4px] text-[13px] text-[#1C1C1C]"
+          className="absolute right-0 top-full mt-[6px] w-[184px] overflow-hidden rounded-[12px] border border-[#EAEAEA] bg-white py-[4px] text-[13px] text-[#1C1C1C]"
           style={{
             boxShadow:
               "0 2px 6px rgba(0, 0, 0, 0.05), 0 12px 28px rgba(0, 0, 0, 0.1)",
