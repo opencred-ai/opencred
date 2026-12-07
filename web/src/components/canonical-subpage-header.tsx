@@ -2,17 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  OpencredLogoMark,
-  SearchIcon,
-} from "@/components/opencred-icons";
+import { OpencredLogoMark } from "@/components/opencred-icons";
 import { LiveAgentsPill } from "@/components/live-activity-widgets";
 import {
   SearchCommandModal,
   type SearchableSubject,
 } from "@/components/search-command-modal";
 import { ConnectAgentModal } from "@/components/connect-agent-modal";
-import { HeaderAccountControl } from "@/components/header-account-control";
+import { HeaderRightControls } from "@/components/header-right-controls";
 import { useHomeActivity } from "@/components/use-home-activity";
 
 interface CanonicalSubpageHeaderProps {
@@ -66,22 +63,7 @@ export function CanonicalSubpageHeader({
             </div>
 
             {/* Right: Search + Account */}
-            <div className="relative z-10 flex shrink-0 items-center gap-[10px]">
-              <button
-                type="button"
-                onClick={() => setSearchOpen(true)}
-                aria-label="Search opencred (Command K)"
-                className="inline-flex h-[30px] cursor-pointer items-center gap-[8px] rounded-[15px] border border-[#EDEDED] bg-white pl-[10px] pr-[5px] text-[13px] leading-[18px] text-[#6B6B6B] transition-colors hover:border-[#D9D9D9] hover:bg-[#FCFCFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1C1C]"
-              >
-                <SearchIcon size={13} />
-                <span className="whitespace-nowrap pr-[2px] md:pr-0">Search</span>
-                <kbd className="hidden h-[20px] shrink-0 items-center rounded-[10px] bg-[#F5F5F5] px-[6px] font-sans text-[12px] font-medium leading-[16px] text-[#6B6B6B] md:inline-flex">
-                  ⌘K
-                </kbd>
-              </button>
-
-              <HeaderAccountControl />
-            </div>
+            <HeaderRightControls onOpenSearch={() => setSearchOpen(true)} />
           </div>
         </div>
       </header>

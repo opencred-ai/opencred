@@ -11,7 +11,6 @@ import {
   ChromeIcon,
   LightScoreRing,
   OpencredLogoMark,
-  SearchIcon,
   XWordmarkIcon,
   type AgentBrand,
 } from "@/components/opencred-icons";
@@ -26,7 +25,7 @@ import {
 } from "@/components/search-command-modal";
 import { ConnectAgentModal } from "@/components/connect-agent-modal";
 import { CanonicalFooter } from "@/components/canonical-footer";
-import { HeaderAccountControl } from "@/components/header-account-control";
+import { HeaderRightControls } from "@/components/header-right-controls";
 import { IndexMosaicSection } from "@/components/index-mosaic-section";
 import {
   TimelineFeed,
@@ -308,24 +307,7 @@ export function HomeShell({
             </div>
 
             {/* Right: Compact Search + Account */}
-            <div className="relative z-10 flex shrink-0 items-center gap-[10px]">
-              <button
-                type="button"
-                onClick={() => setSearchOpen(true)}
-                aria-label="Search opencred (Command K)"
-                className="inline-flex h-[30px] cursor-pointer items-center gap-[6px] rounded-[15px] border border-[#EDEDED] bg-white pl-[10px] pr-[8px] text-[13px] leading-[18px] text-[#6B6B6B] transition-colors hover:border-[#D9D9D9] hover:bg-[#FCFCFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1C1C] md:w-[124px] md:gap-[8px] md:pr-[5px]"
-              >
-                <SearchIcon size={13} />
-                <span className="flex-1 whitespace-nowrap text-left font-normal">
-                  Search
-                </span>
-                <kbd className="hidden h-[20px] shrink-0 items-center rounded-[10px] bg-[#F5F5F5] px-[6px] font-sans text-[12px] font-medium leading-[16px] text-[#6B6B6B] md:inline-flex">
-                  ⌘K
-                </kbd>
-              </button>
-
-              <HeaderAccountControl />
-            </div>
+            <HeaderRightControls onOpenSearch={() => setSearchOpen(true)} />
           </div>
         </div>
       </header>
